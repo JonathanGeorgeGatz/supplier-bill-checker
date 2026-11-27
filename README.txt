@@ -24,11 +24,11 @@ WHAT'S IN THIS FOLDER
                                 number only, floating-point money)
 
 HOW TO USE IT ON YOUR OWN BILLS
-1. Open Supplier_Bill_Checker.html. Click "Load the sample shop" to see it work.
+1. Open Supplier_Bill_Checker.html. Press "Try the sample business" to see it work.
 2. Make your price list a CSV with columns: Supplier, Item Code, Description, Unit, Agreed Price.
 3. Make your receiving log a CSV with columns: Date, Supplier, Item Code, Qty, Reference.
    (No receiving log? Set "receiving log: not kept" — you still get prices and duplicates.)
-4. Paste a period's bills as CSV: Invoice, Date, Supplier, Item Code, Description, Qty,
+4. Drop in (or paste) a period's bills as CSV: Invoice, Date, Supplier, Item Code, Description, Qty,
    Unit Price, Line Total.
 5. Type the billing period, set your tolerance and duplicate window, and read the refusals
    panel before you trust anything. The tool sends nothing and stores nothing.

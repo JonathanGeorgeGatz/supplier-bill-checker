@@ -2,95 +2,292 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The Supplier Bill Checker</title>
+<meta name="description" content="Free, offline supplier bill checker: your agreed price list, your receiving log and the supplier bills, reconciled line by line.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M14 6h30l12 12v40H14z' fill='%23f6f8f1' stroke='%2315302c' stroke-width='4'/%3E%3Ccircle cx='34' cy='38' r='14' fill='none' stroke='%23b3261e' stroke-width='5'/%3E%3Cpath d='M27 38l5 5 9-10' fill='none' stroke='%23b3261e' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<!-- IDENTITY: "Customs Desk / Inspection" — slab serif, customs-form green paper, rubber stamps, cargo tags, manifest forms. (11-27 identity rule) -->
 <style>
-:root{--ink:#27241F;--dim:#6E6A62;--line:#DED8CC;--paper:#FAF8F3;--panel:#FFFFFF;--acc:#5B4232;--sig:#4C6FAF;--warn:#A4312A;--ok:#2F6B4F;
---mono:"SF Mono",Menlo,Consolas,monospace;--sans:-apple-system,"Segoe UI",Inter,Helvetica,Arial,sans-serif}
-*{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--paper);color:var(--ink);font:16px/1.5 var(--sans);padding:26px 30px 60px}
-h1{font-size:26px;letter-spacing:-.01em}
-h1 small{font-size:14px;color:var(--dim);font-weight:400;margin-left:10px}
-.sub{color:var(--dim);font-size:14px;margin:4px 0 16px}
-#banner{display:none;background:var(--warn);color:#fff;font-weight:800;font-size:19px;padding:12px 18px;border-radius:10px;margin:0 0 16px}
-.wrap{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:14px}
-textarea{width:100%;height:110px;font:12px/1.4 var(--mono);border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--panel);color:var(--ink)}
-label{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);display:block;margin-bottom:5px}
-.bar{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:18px}
-.bar .f{display:flex;flex-direction:column;gap:5px}
-input[type=text]{font:15px var(--sans);padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);width:110px}
-input[type=number]{font:15px var(--sans);padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);width:92px}
-select{font:15px var(--sans);padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);width:235px}
-button{font:15px/1 var(--sans);font-weight:700;padding:11px 20px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
-button.primary{background:var(--acc);border-color:var(--acc);color:#fff}
-#fict{display:none;font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--acc);border:1px solid var(--acc);border-radius:7px;padding:4px 10px}
-#tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:6px 0 20px}
-.tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
-.tile .k{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
-.tile .v{font-size:29px;font-weight:800;margin-top:6px;font-variant-numeric:tabular-nums;padding:2px 0}
-.tile .s{font-size:12px;color:var(--dim);margin-top:3px}
-.tile.warn .v{color:var(--warn)} .tile.sig .v{color:var(--sig)} .tile.ok .v{color:var(--ok)}
-section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:16px}
-section h2{font-size:17px;margin-bottom:4px}
-section .why{font-size:13px;color:var(--dim);margin-bottom:10px}
+:root{
+  --bg:#e4eadf; --form:#f6f8f1; --form-2:#edf1e6; --ink:#15302c; --mute:#4c5f59; --dim:#7a8a83; --line:#c5cfc0; --field:#9fb0a5;
+  --teal:#1f5d55; --teal-ink:#ffffff; --teal-soft:#d9e8e2; --red:#b3261e; --red-bg:#f8e3df; --clear:#2c6e3f; --clear-bg:#e1efe2; --held:#985a10; --held-bg:#f5ead8; --plum:#7a2433;
+  --shadow:0 1px 0 rgba(21,48,44,.06),0 10px 24px -14px rgba(21,48,44,.35);
+  --slab:Rockwell,"Rockwell Nova","Roboto Slab","Clarendon","Bookman Old Style",Georgia,serif;
+  --f:-apple-system,"Segoe UI",system-ui,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --m:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#0e120f; --form:#161c17; --form-2:#1c241d; --ink:#e4eadf; --mute:#a7b5aa; --dim:#738378; --line:#2b362d; --field:#3d4a40;
+  --teal:#6cc0b0; --teal-ink:#08231e; --teal-soft:#16302b; --red:#ff7466; --red-bg:#341714; --clear:#6fcf8a; --clear-bg:#132a19; --held:#f0b25e; --held-bg:#2f230f; --plum:#ff8fa3;
+  --shadow:0 1px 0 rgba(0,0,0,.3),0 12px 28px -14px rgba(0,0,0,.7);}}
+:root[data-theme=dark]{
+  --bg:#0e120f; --form:#161c17; --form-2:#1c241d; --ink:#e4eadf; --mute:#a7b5aa; --dim:#738378; --line:#2b362d; --field:#3d4a40;
+  --teal:#6cc0b0; --teal-ink:#08231e; --teal-soft:#16302b; --red:#ff7466; --red-bg:#341714; --clear:#6fcf8a; --clear-bg:#132a19; --held:#f0b25e; --held-bg:#2f230f; --plum:#ff8fa3;
+  --shadow:0 1px 0 rgba(0,0,0,.3),0 12px 28px -14px rgba(0,0,0,.7);}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;color:var(--ink);font:15px/1.5 var(--f);-webkit-font-smoothing:antialiased;
+  background:radial-gradient(circle at 1px 1px,color-mix(in srgb,var(--ink) 7%,transparent) 1px,transparent 1.4px) 0 0/14px 14px,var(--bg)}
+a{color:inherit}
+.wrap{max-width:1160px;margin:0 auto;padding:0 16px}
+@media(min-width:760px){.wrap{padding:0 28px}}
+/* brand bar: a desk strip */
+.bar{position:sticky;top:0;z-index:10;background:#15302c;color:#f6f8f1;border-bottom:4px double rgba(246,248,241,.35)}
+.bar .wrap{display:flex;align-items:center;gap:12px;height:56px}
+.mark{width:32px;height:32px;border:2.5px solid #ff8c80;border-radius:50%;display:grid;place-items:center;color:#ff8c80;transform:rotate(-12deg);flex:none}
+.bar b{font:700 17px var(--slab);letter-spacing:.01em;white-space:nowrap}
+.pill{font:700 11.5px var(--m);letter-spacing:.06em;text-transform:uppercase;color:#bfe3d6;border:1px dashed rgba(191,227,214,.5);padding:4px 9px;white-space:nowrap}
+.sp{flex:1}
+.bar a{color:rgba(246,248,241,.78);text-decoration:none;font-weight:600;font-size:14px;white-space:nowrap}
+.bar a:hover{color:#fff}
+.tbtn{appearance:none;border:1px solid rgba(246,248,241,.3);background:transparent;color:#f6f8f1;border-radius:4px;padding:5px 10px;font:700 14px var(--f);cursor:pointer}
+@media(max-width:640px){.hide-s{display:none}}
+/* hero */
+.hero{display:grid;gap:24px;padding:34px 0 24px;align-items:center}
+@media(min-width:900px){.hero{grid-template-columns:1.2fr 1fr}}
+.eyebrow{font:700 12px var(--m);letter-spacing:.14em;text-transform:uppercase;color:var(--teal)}
+h1{font:700 clamp(30px,4.6vw,48px)/1.06 var(--slab);letter-spacing:-.015em;margin:10px 0 12px}
+h1 em{font-style:normal;color:var(--red)}
+.sub{color:var(--mute);font-size:16.5px;max-width:58ch;margin:0}
+.sub2{color:var(--dim);font-size:13px;margin-top:10px;font-family:var(--m)}
+/* docket (signature visual) */
+.docket{position:relative;background:var(--form);border:1px solid var(--line);box-shadow:var(--shadow);padding:18px 20px 96px;border-radius:4px;overflow:hidden}
+.docket:before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:repeating-linear-gradient(90deg,var(--teal) 0 18px,transparent 18px 26px)}
+.docket .dh{display:flex;justify-content:space-between;font:700 11px var(--m);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);border-bottom:1px solid var(--line);padding:6px 0 8px}
+.dfields{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;margin-top:6px}
+.df{border-bottom:1px dashed var(--field);padding:8px 0 4px}
+.df span{display:block;font:700 10px var(--m);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.df b{font:700 19px var(--slab);font-variant-numeric:tabular-nums}
+.stamp{position:absolute;right:22px;bottom:18px;transform:rotate(-11deg);border:4px double currentColor;color:var(--dim);padding:6px 14px;font:800 20px/1.05 var(--slab);letter-spacing:.08em;text-transform:uppercase;text-align:center;opacity:.9;mix-blend-mode:multiply;background:color-mix(in srgb,var(--form) 70%,transparent)}
+:root[data-theme=dark] .stamp{mix-blend-mode:normal}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .stamp{mix-blend-mode:normal}}
+.stamp small{display:block;font:700 11px var(--m);letter-spacing:.1em}
+.stamp.red{color:var(--red)} .stamp.green{color:var(--clear)} .stamp.held{color:var(--held)}
+.stamp.thump{animation:thump .45s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes thump{from{transform:rotate(-11deg) scale(1.6);opacity:0}to{transform:rotate(-11deg) scale(1);opacity:.9}}
+/* forms */
+.form{background:var(--form);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:4px}
+.formhead{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-bottom:2px solid var(--ink);font:700 12px var(--m);letter-spacing:.12em;text-transform:uppercase}
+.formhead span:last-child{color:var(--dim)}
+.slots{display:grid;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.slots{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.slot{padding:14px 16px;border-bottom:1px solid var(--line)}
+@media(min-width:900px){.slot+.slot{border-left:1px solid var(--line)}}
+.slot h3{margin:0 0 8px;font:700 15px var(--slab)}
+.slot h3 i{font:700 11px var(--m);font-style:normal;color:var(--teal);margin-right:6px}
+.drop{position:relative;display:flex;gap:12px;align-items:center;padding:12px;border:2px dashed var(--field);border-radius:4px;background:var(--form-2);cursor:pointer;transition:border-color .12s,background .12s}
+.drop:hover,.drop.over{border-color:var(--teal);background:var(--teal-soft)}
+.drop.loaded{border-style:solid;border-color:color-mix(in srgb,var(--clear) 55%,var(--line))}
+.tag{flex:none;width:40px;height:52px;background:var(--teal-soft);color:var(--teal);clip-path:polygon(25% 0,75% 0,100% 18%,100% 100%,0 100%,0 18%);display:grid;place-items:center;font:800 10px var(--m);padding-top:10px;position:relative}
+.tag:before{content:"";position:absolute;top:7px;left:50%;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:var(--form)}
+.drop strong{display:block;font-size:14px}
+.drop .hint{color:var(--mute);font-size:12.5px}
+.drop .cols{font:11.5px var(--m);color:var(--dim);margin-top:2px}
+.drop .state{font:700 12px var(--m);color:var(--clear);margin-top:3px}
+.drop .state:empty{display:none}
+.drop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.drop:focus-within{outline:2px solid var(--teal);outline-offset:2px}
+details.paste{margin-top:8px}
+details.paste summary{cursor:pointer;font:600 12.5px var(--m);color:var(--dim)}
+textarea{width:100%;height:110px;margin-top:6px;font:12px/1.4 var(--m);border:1px solid var(--line);border-radius:4px;padding:8px;background:var(--form-2);color:var(--ink)}
+.fields{display:flex;flex-wrap:wrap}
+.fld{flex:1 1 180px;padding:10px 16px;border-bottom:1px solid var(--line);box-shadow:inset -1px 0 0 var(--line);display:flex;flex-direction:column;gap:3px}
+.fld label{font:700 10.5px var(--m);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.fld input,.fld select{font:700 15px var(--slab);color:var(--ink);background:transparent;border:0;border-bottom:1px dashed var(--field);padding:3px 0;border-radius:0;outline:0;width:100%}
+.fld select{cursor:pointer}
+.fld select option{color:#111;background:#fff}
+.fld:focus-within{background:var(--teal-soft)}
+.acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 16px}
+.btn{appearance:none;border:2px solid var(--ink);border-radius:4px;padding:10px 16px;font:700 14px var(--slab);letter-spacing:.02em;cursor:pointer;color:var(--ink);background:transparent;transition:transform .08s,background .12s}
+.btn:hover{background:var(--form-2)}
+.btn.primary{background:var(--teal);border-color:var(--teal);color:var(--teal-ink)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.note{color:var(--dim);font:12.5px var(--m)}
+#fict{display:none;font:700 11px var(--m);letter-spacing:.08em;text-transform:uppercase;color:var(--held);border:1.5px solid var(--held);padding:3px 8px;transform:rotate(-2deg)}
+#msg{display:none;margin:12px 0 0;padding:10px 14px;border:1px solid var(--held);background:var(--held-bg);color:var(--ink);font-size:14px;border-radius:4px}
+/* checks strip */
+.checks{display:grid;grid-template-columns:minmax(0,1fr);margin:18px 0 0;background:var(--form);border:1px solid var(--line)}
+@media(min-width:760px){.checks{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.checks div{padding:12px 14px;border-bottom:1px solid var(--line);font-size:13px;color:var(--mute)}
+@media(min-width:760px){.checks div{border-bottom:0;border-right:1px solid var(--line)}.checks div:last-child{border-right:0}}
+.checks b{display:block;font:700 14px var(--slab);color:var(--ink);margin-bottom:2px}
+/* banner */
+#banner{display:none;position:relative;margin:24px 0 14px;padding:16px 20px 16px 96px;background:var(--red-bg);border:2px solid var(--red);color:var(--red);font:800 19px/1.3 var(--slab);border-radius:4px}
+#banner:before{content:"HELD";position:absolute;left:16px;top:50%;margin-top:-17px;border:3px double var(--red);padding:3px 8px;font:800 15px var(--slab);letter-spacing:.1em;transform:rotate(-8deg)}
+#okban{display:none;position:relative;margin:24px 0 14px;padding:14px 20px 14px 116px;background:var(--clear-bg);border:2px solid var(--clear);color:var(--ink);border-radius:4px}
+#okban:before{content:"VERIFIED";position:absolute;left:14px;top:50%;margin-top:-16px;border:3px double var(--clear);color:var(--clear);padding:3px 7px;font:800 13px var(--slab);letter-spacing:.1em;transform:rotate(-8deg)}
+#okban b{font:700 17px var(--slab)} #okban p{margin:2px 0 0;color:var(--mute)}
+/* tiles */
+#tiles{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));margin:14px 0 6px}
+@media(min-width:900px){#tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tile{background:var(--form);border:1px solid var(--line);border-top:5px solid var(--teal);padding:14px 16px;min-width:0;box-shadow:var(--shadow)}
+.tile .k{font:700 10.5px var(--m);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.tile .v{font:700 clamp(21px,2.6vw,28px) var(--slab);margin-top:6px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tile .s{font-size:12.5px;color:var(--mute);margin-top:2px}
+.tile.warn{border-top-color:var(--red)} .tile.warn .v{color:var(--red)}
+.tile.sig{border-top-color:var(--held)} .tile.sig .v{color:var(--held)}
+.tile.ok{border-top-color:var(--clear)} .tile.ok .v{color:var(--clear)}
+/* cargo tags per supplier */
+.cargo{display:flex;flex-wrap:wrap;gap:14px;margin:18px 0 4px;padding:6px 2px}
+.ctag{position:relative;width:176px;background:var(--form);border:1px solid var(--line);box-shadow:var(--shadow);padding:22px 14px 12px;clip-path:polygon(18% 0,82% 0,100% 12%,100% 100%,0 100%,0 12%)}
+.ctag:nth-child(odd){transform:rotate(-1.6deg)} .ctag:nth-child(even){transform:rotate(1.4deg)}
+.ctag:before{content:"";position:absolute;top:8px;left:50%;width:10px;height:10px;margin-left:-5px;border-radius:50%;border:2px solid var(--line);background:var(--bg)}
+.ctag .nm{font:700 14px/1.2 var(--slab);min-height:34px}
+.ctag .amt{font:700 21px var(--slab);margin-top:6px;font-variant-numeric:tabular-nums}
+.ctag .lb{font:700 10px var(--m);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.ctag .st{display:inline-block;margin-top:8px;border:2px solid currentColor;padding:1px 7px;font:800 11px var(--slab);letter-spacing:.1em;transform:rotate(-4deg)}
+.ctag.bad .amt,.ctag.bad .st{color:var(--red)} .ctag.ok .st{color:var(--clear)} .ctag.ok .amt{color:var(--clear)}
+/* sections */
+.sec{margin:30px 0 10px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.sec h2{margin:0;font:700 20px var(--slab)}
+.sec .n{font:700 11px var(--m);letter-spacing:.1em;text-transform:uppercase;color:var(--teal);border:1.5px solid var(--teal);padding:1px 7px}
+.why{font-size:13.5px;color:var(--mute);margin:0 0 10px;max-width:90ch}
+.sheet{background:var(--form);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:4px;overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:14px}
-th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);text-align:left;padding:5px 8px;border-bottom:2px solid var(--line)}
-td{padding:6px 8px;border-top:1px solid #EFEBE0;font-variant-numeric:tabular-nums;vertical-align:top}
-td.n,th.n{text-align:right}
-.chip{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.05em;border-radius:6px;padding:2px 7px;margin-left:6px;vertical-align:1px}
-.chip.drift{color:#fff;background:var(--warn)}
-.chip.dup{color:#fff;background:#7A2433}
-.chip.phantom{color:#fff;background:#8A5A2B}
-.chip.nr{color:#fff;background:#31424E}
-.chip.down{color:#fff;background:var(--ok)}
-.chip.quiet{color:var(--dim);background:#EFEBE0}
-.neg{color:var(--warn);font-weight:700}
-.stmt{white-space:pre-wrap;font:13px/1.6 var(--mono);background:#F4F1E9;border:1px solid #E6E0D2;border-radius:10px;padding:12px 14px;margin:8px 0}
-#recon{font:13.5px/1.7 var(--mono);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 20px}
-#recon .ok{color:var(--ok);font-weight:700} #recon .bad{color:var(--warn);font-weight:700}
-footer{margin-top:24px;font-size:12.5px;color:var(--dim)}
-@media (max-width:900px){#tiles{grid-template-columns:repeat(2,1fr)}.wrap{grid-template-columns:1fr}}
-</style></head><body>
-<h1>The Supplier Bill Checker <small>what you agreed, what arrived, what they billed — reconciled</small></h1>
-<div class="sub">Everything runs in this page. Nothing you paste leaves your machine, it keeps no account, and it never reads the clock — you type the billing period. <span id="fict">fictional sample data</span></div>
-<div id="banner"></div>
-<div class="wrap">
-  <div><label>your agreed price list (CSV: Supplier, Item Code, Description, Unit, Agreed Price)</label><textarea id="pcsv" spellcheck="false"></textarea></div>
-  <div><label>your receiving log (CSV: Date, Supplier, Item Code, Qty, Reference)</label><textarea id="rcsv" spellcheck="false"></textarea></div>
-  <div><label>the supplier bills (CSV: Invoice, Date, Supplier, Item Code, Description, Qty, Unit Price, Line Total)</label><textarea id="bcsv" spellcheck="false"></textarea></div>
-</div>
-<div class="bar">
-  <button id="sample">Load the sample shop</button>
-  <button id="go" class="primary">Check the bills</button>
-  <div class="f"><label for="s_period">billing period (typed, never the clock)</label><input id="s_period" type="text" placeholder="YYYY-MM"></div>
-  <div class="f"><label for="s_tol">price tolerance (%)</label><input id="s_tol" type="number" value="0.5" min="0" step="0.1"></div>
-  <div class="f"><label for="s_dup">duplicate window (days)</label><input id="s_dup" type="number" value="30" min="0" step="1"></div>
-  <div class="f"><label for="s_rec">receiving log</label><select id="s_rec"><option value="on">required — quantities checked against deliveries</option><option value="off">not kept — skip the quantity checks</option></select></div>
-  <button id="dl">Download the findings (CSV)</button>
-</div>
-<div id="out" style="display:none">
-<div id="tiles">
-  <div class="tile warn"><div class="k">Overbilled this period</div><div class="v" id="t_over">—</div><div class="s" id="t_over_s"></div></div>
-  <div class="tile sig"><div class="k">Biggest cause</div><div class="v" id="t_cause">—</div><div class="s" id="t_cause_s"></div></div>
-  <div class="tile ok"><div class="k">Credits owed to you</div><div class="v" id="t_cred">—</div><div class="s" id="t_cred_s"></div></div>
-  <div class="tile"><div class="k">If this period is typical</div><div class="v" id="t_year">—</div><div class="s">a year of it, at this rate</div></div>
-</div>
-<section><h2>Suppliers, worst first</h2>
-<div class="why" id="supwhy"></div>
-<table><thead><tr><th>Supplier</th><th class="n">Price drift</th><th class="n">Phantom qty</th><th class="n">Never received</th><th class="n">Billed twice</th><th class="n">In dispute</th><th class="n">Credits</th></tr></thead><tbody id="supT"></tbody></table></section>
-<section><h2>The disputed lines</h2>
-<div class="why">Every flagged line names its invoice, what you agreed, what they billed, and what the receiving log supports. A duplicate invoice is flagged whole — same goods, same prices, new number.</div>
-<table><thead><tr><th>Invoice</th><th>Date</th><th>Supplier</th><th>Item</th><th class="n">Qty</th><th class="n">Billed</th><th class="n">Agreed</th><th class="n">In dispute</th><th>Why</th></tr></thead><tbody id="flagT"></tbody></table></section>
-<section><h2>Check by hand, credits, and outside the period</h2>
-<div class="why">A line with no agreed price is a judgement call, not a verdict — it is listed, never guessed at. Credit memos are money owed to you. Lines outside the period are kept visible so the files and the audit reconcile.</div>
-<table><thead><tr><th>Kind</th><th>Invoice</th><th>Date</th><th>Supplier</th><th>Item</th><th class="n">Amount</th><th>Note</th></tr></thead><tbody id="revT"></tbody></table></section>
-<section><h2>Rows this page refused</h2>
-<div class="why">A row that can't be trusted is refused and listed with its reason — never silently swallowed, never guessed at.</div>
-<table><thead><tr><th>File</th><th class="n">Row</th><th>Supplier</th><th>Reason</th></tr></thead><tbody id="refT"></tbody></table></section>
-<section><h2>Dispute notes, one per supplier</h2>
-<div class="why">Built from the findings above — every dollar traces to a line. Print one, or paste it into an email. If the self-audit fails, every note is withheld.</div>
-<div id="stmts"></div></section>
-<div id="recon"></div>
-</div>
-<footer>The Supplier Bill Checker · built on "Build It With AI" · one file, no internet, no account. It audits bills against YOUR price list and YOUR receiving log — keep both honest. Sample business (Redbud Auto Repair) is fictional.</footer>
+th{text-align:left;font:700 10.5px var(--m);letter-spacing:.1em;text-transform:uppercase;color:var(--dim);padding:10px 12px;border-bottom:2px solid var(--ink);white-space:nowrap;background:var(--form-2)}
+td{padding:9px 12px;border-bottom:1px dashed var(--line);font-variant-numeric:tabular-nums;vertical-align:top;white-space:nowrap}
+td:last-child{white-space:normal;min-width:240px}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:var(--teal-soft)}
+td.n,th.n{text-align:right;white-space:nowrap}
+td code{font:12.5px var(--m)}
+.neg{color:var(--red);font-weight:700}
+.chip{display:inline-block;font:800 10.5px var(--slab);letter-spacing:.08em;border:2px solid currentColor;padding:0 6px;margin:0 6px 2px 0;transform:rotate(-3deg);white-space:nowrap}
+.chip.drift{color:var(--red)} .chip.dup{color:var(--plum)} .chip.phantom{color:var(--held)} .chip.nr{color:var(--teal)} .chip.down{color:var(--clear)} .chip.quiet{color:var(--dim)}
+.kind{font:700 12px var(--m);letter-spacing:.02em;color:var(--teal);white-space:nowrap}
+/* dispute notes */
+#stmts{display:grid;gap:14px}
+@media(min-width:900px){#stmts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stmt{position:relative;white-space:pre-wrap;font:13px/1.65 var(--m);background:var(--form);border:1px solid var(--line);box-shadow:var(--shadow);padding:30px 18px 16px;margin:0;border-radius:2px;
+  border-left:4px solid var(--red)}
+.stmt:before{content:"DISPUTE NOTE";position:absolute;top:8px;left:18px;font:800 10.5px var(--m);letter-spacing:.14em;color:var(--red)}
+/* self audit */
+#recon{background:var(--form);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:4px;margin-top:22px}
+#recon .rh{padding:10px 16px;border-bottom:2px solid var(--ink);font:700 12px var(--m);letter-spacing:.12em;text-transform:uppercase}
+#recon .rr{display:grid;grid-template-columns:110px 1fr auto;gap:12px;align-items:center;padding:10px 16px;border-bottom:1px dashed var(--line);font-size:13.5px}
+#recon .rr:last-child{border-bottom:0}
+#recon .rr .l{font:700 11px var(--m);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+#recon .ok,#recon .bad{border:2px solid currentColor;padding:1px 8px;font:800 11px var(--slab);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;transform:rotate(-3deg)}
+#recon .ok{color:var(--clear)} #recon .bad{color:var(--red)}
+@media(max-width:640px){#recon .rr{grid-template-columns:1fr auto}#recon .rr .l{grid-column:1/-1}}
+.hidden{display:none}
+footer{color:var(--dim);font-size:13px;padding:30px 0 50px;margin-top:40px;border-top:4px double var(--line);display:grid;gap:6px}
+footer a{color:var(--mute)}
+.fade{animation:fade .3s ease both}
+@keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{.bar,.intake,.checks,footer a,.docket{display:none!important} body{background:#fff;color:#000} .sheet,.tile,.form,.stmt,#recon,.ctag{box-shadow:none} .hero{padding-top:0}}
+</style></head>
+<body>
+<header class="bar"><div class="wrap">
+  <span class="mark" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-11"/></svg></span>
+  <b>The Supplier Bill Checker</b><span class="pill hide-s">runs offline · files stay on your computer</span>
+  <span class="sp"></span>
+  <a class="hide-s" href="https://jonathangeorgegatz.github.io/tools/" target="_blank" rel="noopener">More free tools</a>
+  <button class="tbtn" id="theme" aria-label="Toggle dark mode">◐</button>
+</div></header>
+
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <div class="eyebrow">Build It With AI · Episode 23 · free tool</div>
+      <h1>Every supplier bill goes through <em>inspection.</em></h1>
+      <p class="sub">What you agreed to pay, what actually arrived, what they billed — reconciled line by line. Price drift, phantom quantities, goods that never came, the same bill sent twice, and the credits owed to you.</p>
+      <div class="sub2">Nothing you load leaves your machine · no account · it never reads the clock — you type the billing period. <span id="fict">fictional sample data</span></div>
+    </div>
+    <div class="docket" aria-live="polite">
+      <div class="dh"><span>Inspection docket</span><span id="d_period">period —</span></div>
+      <div class="dfields">
+        <div class="df"><span>Bill lines inspected</span><b id="d_lines">—</b></div>
+        <div class="df"><span>Lines held</span><b id="d_held">—</b></div>
+        <div class="df"><span>Overbilled</span><b id="d_over">—</b></div>
+        <div class="df"><span>Credits owed</span><b id="d_cred">—</b></div>
+      </div>
+      <div class="stamp" id="d_stamp">Awaiting<small>inspection</small></div>
+    </div>
+  </section>
+
+  <div class="form intake">
+    <div class="formhead"><span>Declaration · three documents</span><span>CSV</span></div>
+    <div class="slots">
+      <div class="slot"><h3><i>01</i>Your agreed price list</h3>
+        <label class="drop" id="dp"><input type="file" accept=".csv,text/csv" data-target="pcsv" aria-label="Choose your price list CSV"><span class="tag" aria-hidden="true">PRC</span>
+          <span><strong>Drop prices.csv here</strong><span class="hint">or click to choose</span><div class="cols">Supplier, Item Code, Description, Unit, Agreed Price</div><div class="state" id="st_pcsv"></div></span></label>
+        <details class="paste"><summary>or paste it</summary><textarea id="pcsv" spellcheck="false" aria-label="Price list CSV"></textarea></details></div>
+      <div class="slot"><h3><i>02</i>Your receiving log</h3>
+        <label class="drop" id="dr"><input type="file" accept=".csv,text/csv" data-target="rcsv" aria-label="Choose your receiving log CSV"><span class="tag" aria-hidden="true">RCV</span>
+          <span><strong>Drop received.csv here</strong><span class="hint">or click to choose</span><div class="cols">Date, Supplier, Item Code, Qty, Reference</div><div class="state" id="st_rcsv"></div></span></label>
+        <details class="paste"><summary>or paste it</summary><textarea id="rcsv" spellcheck="false" aria-label="Receiving log CSV"></textarea></details></div>
+      <div class="slot"><h3><i>03</i>The supplier bills</h3>
+        <label class="drop" id="db"><input type="file" accept=".csv,text/csv" data-target="bcsv" aria-label="Choose the supplier bills CSV"><span class="tag" aria-hidden="true">BIL</span>
+          <span><strong>Drop bills.csv here</strong><span class="hint">or click to choose</span><div class="cols">Invoice, Date, Supplier, Item Code, Description, Qty, Unit Price, Line Total</div><div class="state" id="st_bcsv"></div></span></label>
+        <details class="paste"><summary>or paste it</summary><textarea id="bcsv" spellcheck="false" aria-label="Supplier bills CSV"></textarea></details></div>
+    </div>
+    <div class="fields">
+      <div class="fld"><label for="s_period">Billing period (typed, never the clock)</label><input id="s_period" type="text" placeholder="YYYY-MM"></div>
+      <div class="fld"><label for="s_tol">Price tolerance (%)</label><input id="s_tol" type="number" value="0.5" min="0" step="0.1"></div>
+      <div class="fld"><label for="s_dup">Duplicate window (days)</label><input id="s_dup" type="number" value="30" min="0" step="1"></div>
+      <div class="fld" style="flex-basis:300px"><label for="s_rec">Receiving log</label><select id="s_rec"><option value="on">required — quantities checked against deliveries</option><option value="off">not kept — skip the quantity checks</option></select></div>
+    </div>
+    <div class="acts">
+      <button class="btn red" id="sample">Try the sample business</button>
+      <button class="btn primary" id="go">Check the bills</button>
+      <span class="note">Redbud Auto Repair · 4 suppliers · fictional</span>
+      <span class="sp" style="flex:1"></span>
+      <button class="btn" id="dl" disabled>Download the findings (CSV)</button>
+      <button class="btn" id="print" disabled>Print / PDF</button>
+    </div>
+  </div>
+  <div id="msg" role="alert"></div>
+
+  <div class="checks" aria-label="What it inspects">
+    <div><b>Price drift</b>billed above your agreed price, past your tolerance</div>
+    <div><b>Phantom quantities</b>more billed than your receiving log supports</div>
+    <div><b>Never received</b>lines for goods that never came</div>
+    <div><b>Billed twice</b>the same bill under a new number, flagged whole</div>
+  </div>
+
+  <div id="banner" role="alert"></div>
+  <div id="okban"><b id="ok_t"></b><p id="ok_p"></p></div>
+
+  <div id="out" style="display:none">
+    <div id="tiles">
+      <div class="tile warn"><div class="k">Overbilled this period</div><div class="v" id="t_over">—</div><div class="s" id="t_over_s"></div></div>
+      <div class="tile sig"><div class="k">Biggest cause</div><div class="v" id="t_cause">—</div><div class="s" id="t_cause_s"></div></div>
+      <div class="tile ok"><div class="k">Credits owed to you</div><div class="v" id="t_cred">—</div><div class="s" id="t_cred_s"></div></div>
+      <div class="tile"><div class="k">If this period is typical</div><div class="v" id="t_year">—</div><div class="s">a year of it, at this rate</div></div>
+    </div>
+
+    <div class="sec"><h2>Suppliers, worst first</h2><span class="n" id="n_sup"></span></div>
+    <div class="cargo" id="cargo" aria-hidden="true"></div>
+    <div class="why" id="supwhy"></div>
+    <div class="sheet"><table><thead><tr><th>Supplier</th><th class="n">Price drift</th><th class="n">Phantom qty</th><th class="n">Never received</th><th class="n">Billed twice</th><th class="n">In dispute</th><th class="n">Credits</th></tr></thead><tbody id="supT"></tbody></table></div>
+
+    <div class="sec"><h2>The disputed lines</h2><span class="n" id="n_flag"></span></div>
+    <div class="why">Every flagged line names its invoice, what you agreed, what they billed, and what the receiving log supports. A duplicate invoice is flagged whole — same goods, same prices, new number.</div>
+    <div class="sheet"><table><thead><tr><th>Invoice</th><th>Date</th><th>Supplier</th><th>Item</th><th class="n">Qty</th><th class="n">Billed</th><th class="n">Agreed</th><th class="n">In dispute</th><th>Why</th></tr></thead><tbody id="flagT"></tbody></table></div>
+
+    <div class="sec"><h2>Check by hand, credits, and outside the period</h2><span class="n" id="n_rev"></span></div>
+    <div class="why">A line with no agreed price is a judgement call, not a verdict — it is listed, never guessed at. Credit memos are money owed to you. Lines outside the period are kept visible so the files and the audit reconcile.</div>
+    <div class="sheet"><table><thead><tr><th>Kind</th><th>Invoice</th><th>Date</th><th>Supplier</th><th>Item</th><th class="n">Amount</th><th>Note</th></tr></thead><tbody id="revT"></tbody></table></div>
+
+    <div class="sec"><h2>Rows this page refused</h2><span class="n" id="n_ref"></span></div>
+    <div class="why">A row that can't be trusted is refused and listed with its reason — never silently swallowed, never guessed at.</div>
+    <div class="sheet"><table><thead><tr><th>File</th><th class="n">Row</th><th>Supplier</th><th>Reason</th></tr></thead><tbody id="refT"></tbody></table></div>
+
+    <div class="sec"><h2>Dispute notes, one per supplier</h2></div>
+    <div class="why">Built from the findings above — every dollar traces to a line. Print one, or paste it into an email. If the self-audit fails, every note is withheld.</div>
+    <div id="stmts"></div>
+    <div id="recon"></div>
+  </div>
+
+  <footer>
+    <div>It audits bills against YOUR price list and YOUR receiving log — keep both honest. A flagged line is a question for your supplier, not a verdict. Reads your files and changes nothing. Not legal or accounting advice.</div>
+    <div>Sample business (Redbud Auto Repair) is fictional; every supplier is invented. One file, no internet, no account.</div>
+    <div>Made on <a href="https://www.youtube.com/@jonathangatz" target="_blank" rel="noopener">Build It With AI</a> · <a href="https://jonathangeorgegatz.github.io/tools/" target="_blank" rel="noopener">all the free tools</a></div>
+  </footer>
+</main>
 <script>// The Supplier Bill Checker — final engine (Episode 23). All money in integer CENTS; every
 // division through halfUpDiv so two implementations cannot drift.
 // window.BC.build(pricesCsv, receivedCsv, billsCsv, settings) -> report object.
@@ -464,16 +661,23 @@ function settings(){
   return {period:$("s_period").value.trim(),tolTenths:tol<0?0:tol,
     dupWindowDays:isNaN(dup)||dup<0?0:dup,requireReceiving:$("s_rec").value==="on"};
 }
+function say(t){const m=$("msg");if(!t){m.style.display="none";m.textContent="";return;}m.textContent=t;m.style.display="block";}
+function stamp(cls,big,small){const s=$("d_stamp");s.className="stamp "+cls;s.innerHTML=esc(big)+"<small>"+esc(small)+"</small>";void s.offsetWidth;s.classList.add("thump");}
+function jump(){if(window.innerWidth<900){const o=$("tiles");if(o&&o.scrollIntoView)o.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});}}
 function run(){
   const p=$("pcsv").value,r=$("rcsv").value,b=$("bcsv").value;
-  if(!p.trim()||!r.trim()||!b.trim()){alert("Paste all three files (or load the sample shop).");return;}
+  if(!p.trim()||!r.trim()||!b.trim()){say("Add all three files — the price list, the receiving log and the bills — or press “Try the sample business”.");return false;}
   let R;
-  try{R=window.BC.build(p,r,b,settings());}catch(e){alert(e.message);return;}
+  try{R=window.BC.build(p,r,b,settings());}catch(e){say(e.message);return false;}
+  say("");
   LAST=R;
+  $("dl").disabled=$("print").disabled=false;
   $("out").style.display="block";
   const bn=$("banner");
-  if(!R.recon.trusted){bn.style.display="block";bn.textContent=R.recon.banner;}
-  else bn.style.display="none";
+  if(!R.recon.trusted){bn.style.display="block";bn.textContent=R.recon.banner;$("okban").style.display="none";}
+  else{bn.style.display="none";$("okban").style.display="block";
+    $("ok_t").textContent=R.totals.overchargeC>0?(money(R.totals.overchargeC)+" in dispute across "+R.suppliers.filter(g=>g.overchargeC>0).length+" supplier"+(R.suppliers.filter(g=>g.overchargeC>0).length===1?"":"s")):"Nothing in dispute this period";
+    $("ok_p").textContent="Inspection complete: the files tie and the self-audit passes, so the dispute notes below are safe to send.";}
   $("t_over").textContent=money(R.totals.overchargeC);
   $("t_over_s").textContent=(R.counts.flagged+R.counts.duplicateLines)+" disputed lines across "+R.suppliers.filter(g=>g.overchargeC>0).length+" suppliers";
   const causes=[["billed twice",R.totals.duplicateC],["price drift",R.totals.driftC],["phantom quantities",R.totals.phantomC],["never received",R.totals.notReceivedC]].sort((a,b2)=>b2[1]-a[1]);
@@ -482,44 +686,73 @@ function run(){
   $("t_cred").textContent=money(-R.totals.creditC);
   $("t_cred_s").textContent=R.counts.credits+" credit memo"+(R.counts.credits===1?"":"s")+" this period";
   $("t_year").textContent=money(R.totals.yearizedC);
+  // docket
+  $("d_period").textContent="period "+(R.settings.period||"—");
+  $("d_lines").textContent=R.counts.billLines;
+  $("d_held").textContent=R.counts.flagged+R.counts.duplicateLines;
+  $("d_over").textContent=money(R.totals.overchargeC);
+  $("d_cred").textContent=money(-R.totals.creditC);
+  if(!R.recon.trusted)stamp("held","Do not trust","self-audit failed");
+  else if(R.totals.overchargeC>0)stamp("red","Overcharged",money(R.totals.overchargeC));
+  else stamp("green","Cleared","nothing in dispute");
   $("supwhy").textContent="Billing period "+R.settings.period+" · tolerance "+(R.settings.tolTenths/10).toFixed(1)+"% · duplicate window "+R.settings.dupWindowDays+" days · receiving log "+(R.settings.requireReceiving?"required":"not kept")+".";
+  $("n_sup").textContent=R.suppliers.length+" supplier"+(R.suppliers.length===1?"":"s");
+  $("cargo").innerHTML=R.suppliers.map(g=>`<div class="ctag ${g.overchargeC>0?"bad":"ok"}"><div class="nm">${esc(g.supplier)}</div><div class="lb">in dispute</div><div class="amt">${money(g.overchargeC)}</div><span class="st">${g.overchargeC>0?"Held":"Cleared"}</span></div>`).join("");
   $("supT").innerHTML=R.suppliers.map(g=>`<tr><td>${esc(g.supplier)}</td><td class="n">${money(g.driftC)}</td><td class="n">${money(g.phantomC)}</td><td class="n">${money(g.notReceivedC)}</td><td class="n">${money(g.duplicateC)}</td><td class="n ${g.overchargeC>0?"neg":""}"><b>${money(g.overchargeC)}</b></td><td class="n">${money(g.creditC)}</td></tr>`).join("");
   const chip=f=>f==="PRICE DRIFT"?'<span class="chip drift">PRICE DRIFT</span>':f==="PHANTOM QTY"?'<span class="chip phantom">PHANTOM QTY</span>':f==="NOT RECEIVED"?'<span class="chip nr">NEVER RECEIVED</span>':"";
-  const flagRows=R.flagged.map(f=>`<tr><td>${esc(f.inv)}</td><td>${esc(f.date)}</td><td>${esc(f.supplier)}</td><td>${esc(f.item)}</td><td class="n">${f.qty}</td><td class="n">${money(f.unitC)}</td><td class="n">${money(f.agreedC)}</td><td class="n neg"><b>${money(f.overC)}</b></td><td>${f.flags.map(chip).join("")} ${esc(f.notes.join(" · "))}</td></tr>`)
-    .concat(R.duplicates.map(d=>`<tr><td>${esc(d.inv)}</td><td>${esc(d.date)}</td><td>${esc(d.supplier)}</td><td>${esc(d.item)}</td><td class="n">${d.qty}</td><td class="n">${money(d.unitC)}</td><td class="n">—</td><td class="n neg"><b>${money(d.amountC)}</b></td><td><span class="chip dup">BILLED TWICE</span> duplicate of ${esc(d.dupOf)}</td></tr>`));
+  const flagRows=R.flagged.map(f=>`<tr><td><code>${esc(f.inv)}</code></td><td>${esc(f.date)}</td><td>${esc(f.supplier)}</td><td>${esc(f.item)}</td><td class="n">${f.qty}</td><td class="n">${money(f.unitC)}</td><td class="n">${money(f.agreedC)}</td><td class="n neg"><b>${money(f.overC)}</b></td><td>${f.flags.map(chip).join("")} ${esc(f.notes.join(" · "))}</td></tr>`)
+    .concat(R.duplicates.map(d=>`<tr><td><code>${esc(d.inv)}</code></td><td>${esc(d.date)}</td><td>${esc(d.supplier)}</td><td>${esc(d.item)}</td><td class="n">${d.qty}</td><td class="n">${money(d.unitC)}</td><td class="n">—</td><td class="n neg"><b>${money(d.amountC)}</b></td><td><span class="chip dup">BILLED TWICE</span> duplicate of ${esc(d.dupOf)}</td></tr>`));
   $("flagT").innerHTML=flagRows.join("")||`<tr><td colspan="9" class="why">Nothing in dispute this period.</td></tr>`;
-  const rev=R.review.map(x=>`<tr><td>check by hand</td><td>${esc(x.inv)}</td><td>${esc(x.date)}</td><td>${esc(x.supplier)}</td><td>${esc(x.item)}</td><td class="n">${money(x.amountC)}</td><td>${esc(x.reason)}</td></tr>`)
-    .concat(R.credits.map(x=>`<tr><td>credit</td><td>${esc(x.inv)}</td><td>${esc(x.date)}</td><td>${esc(x.supplier)}</td><td>${esc(x.item)}</td><td class="n">${money(x.amountC)}</td><td>owed to you — confirm it lands</td></tr>`))
-    .concat(R.outside.map(x=>`<tr><td>outside period</td><td>${esc(x.inv)}</td><td>${esc(x.date)}</td><td>${esc(x.supplier)}</td><td>${esc(x.item)}</td><td class="n">${money(x.amountC)}</td><td>dated outside ${esc(R.settings.period)}</td></tr>`))
-    .concat(R.unmatchedReceipts.map(u=>`<tr><td>unmatched receipt</td><td>${esc(u.ref||"—")}</td><td>${esc(u.date)}</td><td>${esc(u.supplier)}</td><td>${esc(u.item)}</td><td class="n">x${u.qty}</td><td>not on your price list — consumed by nothing</td></tr>`));
+  $("n_flag").textContent=flagRows.length+" line"+(flagRows.length===1?"":"s");
+  const rev=R.review.map(x=>`<tr><td class="kind">check by hand</td><td><code>${esc(x.inv)}</code></td><td>${esc(x.date)}</td><td>${esc(x.supplier)}</td><td>${esc(x.item)}</td><td class="n">${money(x.amountC)}</td><td>${esc(x.reason)}</td></tr>`)
+    .concat(R.credits.map(x=>`<tr><td class="kind">credit</td><td><code>${esc(x.inv)}</code></td><td>${esc(x.date)}</td><td>${esc(x.supplier)}</td><td>${esc(x.item)}</td><td class="n">${money(x.amountC)}</td><td>owed to you — confirm it lands</td></tr>`))
+    .concat(R.outside.map(x=>`<tr><td class="kind">outside period</td><td><code>${esc(x.inv)}</code></td><td>${esc(x.date)}</td><td>${esc(x.supplier)}</td><td>${esc(x.item)}</td><td class="n">${money(x.amountC)}</td><td>dated outside ${esc(R.settings.period)}</td></tr>`))
+    .concat(R.unmatchedReceipts.map(u=>`<tr><td class="kind">unmatched receipt</td><td><code>${esc(u.ref||"—")}</code></td><td>${esc(u.date)}</td><td>${esc(u.supplier)}</td><td>${esc(u.item)}</td><td class="n">x${u.qty}</td><td>not on your price list — consumed by nothing</td></tr>`));
   $("revT").innerHTML=rev.join("")||`<tr><td colspan="7" class="why">Nothing to review.</td></tr>`;
-  const refRows=R.refusedPrices.map(x=>`<tr><td>prices.csv</td><td class="n">${x.line}</td><td>${esc(x.name)}</td><td>${esc(x.reason)}</td></tr>`)
-    .concat(R.refusedReceipts.map(x=>`<tr><td>received.csv</td><td class="n">${x.line}</td><td>${esc(x.name)}</td><td>${esc(x.reason)}</td></tr>`))
-    .concat(R.refusedBills.map(x=>`<tr><td>bills.csv</td><td class="n">${x.line}</td><td>${esc(x.name)}</td><td>${esc(x.reason)}</td></tr>`));
+  $("n_rev").textContent=rev.length+" item"+(rev.length===1?"":"s");
+  const refRows=R.refusedPrices.map(x=>`<tr><td><code>prices.csv</code></td><td class="n">${x.line}</td><td>${esc(x.name)}</td><td>${esc(x.reason)}</td></tr>`)
+    .concat(R.refusedReceipts.map(x=>`<tr><td><code>received.csv</code></td><td class="n">${x.line}</td><td>${esc(x.name)}</td><td>${esc(x.reason)}</td></tr>`))
+    .concat(R.refusedBills.map(x=>`<tr><td><code>bills.csv</code></td><td class="n">${x.line}</td><td>${esc(x.name)}</td><td>${esc(x.reason)}</td></tr>`));
   $("refT").innerHTML=refRows.join("")||`<tr><td colspan="4" class="why">Nothing refused.</td></tr>`;
+  $("n_ref").textContent=refRows.length+" row"+(refRows.length===1?"":"s");
   $("stmts").innerHTML=R.notesWithheld
     ? `<div class="why" id="withheld">Dispute notes withheld — fix the refused rows and run it again.</div>`
     : (R.notes.map(s2=>`<div class="stmt">${esc(s2.text)}</div>`).join("")||`<div class="why">No disputes — no notes needed.</div>`);
-  const rc=R.recon;
-  $("recon").innerHTML=
-   `self-audit, run every time\n`+
-   `bills     ${R.counts.billLines} lines in = ${R.counts.clean} clean + ${R.counts.flagged} flagged + ${R.counts.duplicateLines} billed twice + ${R.counts.review} check-by-hand + ${R.counts.credits} credits + ${R.counts.outside} outside + ${R.counts.refusedBills} refused  <span class="${rc.linesTie?"ok":"bad"}">${rc.linesTie?"ties":"DOES NOT TIE"}</span>\n`+
-   `receiving ${R.counts.receiptRows} rows in = ${R.counts.receiptsCounted} counted + ${R.counts.receiptsUnmatched} unmatched + ${R.counts.refusedReceipts} refused  <span class="${rc.receiptsTie?"ok":"bad"}">${rc.receiptsTie?"ties":"DOES NOT TIE"}</span>\n`+
-   `money     ${money(R.totals.overchargeC)} re-totals from its four causes and again from the supplier table, to the cent  <span class="${rc.moneyTie?"ok":"bad"}">${rc.moneyTie?"ties":"DOES NOT TIE"}</span>\n`+
-   `refused   bills ${(rc.shareBills_tenths/10).toFixed(1)}% · receiving ${(rc.shareReceipts_tenths/10).toFixed(1)}%  <span class="${rc.shareBills_tenths<=250&&rc.shareReceipts_tenths<=250?"ok":"bad"}">${rc.shareBills_tenths<=250&&rc.shareReceipts_tenths<=250?"within tolerance":"over 25% — do not trust"}</span>`;
+  const rc=R.recon, tag=(ok,good,bad)=>`<span class="${ok?"ok":"bad"}">${ok?good:bad}</span>`;
+  const refOk=rc.shareBills_tenths<=250&&rc.shareReceipts_tenths<=250;
+  $("recon").innerHTML=`<div class="rh">Self-audit, run every time</div>`+
+   `<div class="rr"><span class="l">Bills</span><span>${R.counts.billLines} lines in = ${R.counts.clean} clean + ${R.counts.flagged} flagged + ${R.counts.duplicateLines} billed twice + ${R.counts.review} check-by-hand + ${R.counts.credits} credits + ${R.counts.outside} outside + ${R.counts.refusedBills} refused</span>${tag(rc.linesTie,"ties","does not tie")}</div>`+
+   `<div class="rr"><span class="l">Receiving</span><span>${R.counts.receiptRows} rows in = ${R.counts.receiptsCounted} counted + ${R.counts.receiptsUnmatched} unmatched + ${R.counts.refusedReceipts} refused</span>${tag(rc.receiptsTie,"ties","does not tie")}</div>`+
+   `<div class="rr"><span class="l">Money</span><span>${money(R.totals.overchargeC)} re-totals from its four causes and again from the supplier table, to the cent</span>${tag(rc.moneyTie,"ties","does not tie")}</div>`+
+   `<div class="rr"><span class="l">Refused</span><span>bills ${(rc.shareBills_tenths/10).toFixed(1)}% · receiving ${(rc.shareReceipts_tenths/10).toFixed(1)}%</span>${tag(refOk,"within tolerance","over 25% — do not trust")}</div>`;
   window.__done=true;
+  return true;
 }
-$("sample").addEventListener("click",()=>{$("pcsv").value=SAMPLE_P;$("rcsv").value=SAMPLE_R;$("bcsv").value=SAMPLE_B;$("fict").style.display="inline-block";if(!$("s_period").value)$("s_period").value="2026-10";window.__done=false;run();});
-$("go").addEventListener("click",()=>{window.__done=false;run();});
+function setState(id,name,text){const n=Math.max(0,String(text).trim().split(/\r?\n/).length-1);$("st_"+id).textContent="✓ "+name+" · "+n+" rows";$("st_"+id).closest(".drop").classList.add("loaded");}
+document.querySelectorAll(".drop").forEach(d=>{
+  const inp=d.querySelector("input"),tgt=inp.dataset.target;
+  const read=f=>{const rd=new FileReader();rd.onload=()=>{$(tgt).value=rd.result;setState(tgt,f.name,rd.result);
+    if($("pcsv").value.trim()&&$("rcsv").value.trim()&&$("bcsv").value.trim()){if(!$("s_period").value.trim()){say("Type the billing period (YYYY-MM), then press “Check the bills”.");return;}window.__done=false;if(run())jump();}};rd.readAsText(f);};
+  inp.addEventListener("change",e=>{const f=e.target.files[0];if(f)read(f)});
+  ["dragenter","dragover"].forEach(ev=>d.addEventListener(ev,e=>{e.preventDefault();d.classList.add("over")}));
+  ["dragleave","drop"].forEach(ev=>d.addEventListener(ev,e=>{e.preventDefault();d.classList.remove("over")}));
+  d.addEventListener("drop",e=>{const f=e.dataTransfer&&e.dataTransfer.files[0];if(f)read(f)});
+});
+$("sample").addEventListener("click",()=>{$("pcsv").value=SAMPLE_P;$("rcsv").value=SAMPLE_R;$("bcsv").value=SAMPLE_B;$("fict").style.display="inline-block";if(!$("s_period").value)$("s_period").value="2026-10";
+  setState("pcsv","redbud-prices.csv",SAMPLE_P);setState("rcsv","redbud-received.csv",SAMPLE_R);setState("bcsv","redbud-bills.csv",SAMPLE_B);window.__done=false;if(run())jump();});
+$("go").addEventListener("click",()=>{window.__done=false;if(run())jump();});
 for(const id of ["s_period","s_tol","s_dup","s_rec"]) $(id).addEventListener("change",()=>{if(LAST){window.__done=false;run();}});
 $("dl").addEventListener("click",()=>{
-  if(!LAST){alert("Check the bills first.");return;}
+  if(!LAST){say("Check the bills first.");return;}
   const rows=[["Invoice","Date","Supplier","Item","Qty","Billed","Agreed","In dispute","Why"]].concat(
     LAST.flagged.map(f=>[f.inv,f.date,f.supplier,f.item,f.qty,(f.unitC/100).toFixed(2),(f.agreedC/100).toFixed(2),(f.overC/100).toFixed(2),f.flags.join("+")]),
     LAST.duplicates.map(d=>[d.inv,d.date,d.supplier,d.item,d.qty,(d.unitC/100).toFixed(2),"",(d.amountC/100).toFixed(2),"BILLED TWICE (dup of "+d.dupOf+")"]));
   const csv=rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(",")).join("\n");
   const b=new Blob([csv],{type:"text/csv"});const u=URL.createObjectURL(b);
-  const a=document.createElement("a");a.href=u;a.download="disputed_lines.csv";a.click();URL.revokeObjectURL(u);
+  const a=document.createElement("a");a.href=u;a.download="disputed_lines.csv";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);
 });
+$("print").addEventListener("click",()=>window.print());
+$("theme").addEventListener("click",()=>{const d=document.documentElement;
+  d.dataset.theme=(d.dataset.theme==="dark"||(!d.dataset.theme&&matchMedia("(prefers-color-scheme: dark)").matches))?"light":"dark";});
 window.__loaded=true;
 </script></body></html>
